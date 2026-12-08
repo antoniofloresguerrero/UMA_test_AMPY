@@ -1441,6 +1441,252 @@ function printStudySummary() {
 
 </script>
 
+<!-- === PARTE 1: ESTILOS PREGUNTAS TRAMPA Y REPASO ESPACIADO === -->
+<style>
+  .uma-smart-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    justify-content: center;
+    margin: 1rem 0;
+    padding: 0.8rem;
+    background: rgba(15, 23, 42, 0.04);
+    border: 1px dashed #94a3b8;
+    border-radius: 10px;
+  }
+  .btn-smart-srs {
+    background: #0f766e !important;
+    color: #fff !important;
+    border: none !important;
+  }
+  .btn-smart-trap {
+    background: #b91c1c !important;
+    color: #fff !important;
+    border: none !important;
+  }
+  .uma-trap-panel {
+    margin-top: 0.9rem;
+    padding: 0.85rem;
+    border-radius: 8px;
+    background: #fffbeb;
+    border: 1px solid #f59e0b;
+    text-align: left;
+  }
+  .uma-trap-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.5rem;
+  }
+  .btn-toggle-trap {
+    padding: 0.35rem 0.75rem;
+    border-radius: 6px;
+    border: 1px solid #d97706;
+    background: #fff;
+    color: #b45309;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 0.85rem;
+  }
+  .btn-toggle-trap.active {
+    background: #dc2626;
+    color: #fff;
+    border-color: #dc2626;
+  }
+  .uma-note-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.5rem;
+    border: 1px solid #fcd34d;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    resize: vertical;
+    min-height: 54px;
+    background: #fff;
+    color: #1e293b;
+  }
+  .uma-srs-badge {
+    font-size: 0.78rem;
+    color: #475569;
+    background: #e2e8f0;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+  }
+</style>
+<!-- === PARTE 2: MOTOR REPETICIÓN ESPACIADA Y TRAMPAS === -->
+<script>
+(function() {
+  const SMART_KEY = 'uma_smart_study_data';
+ const SRS_INTERVALS = new Array(1, 3, 7, 15, 30);
+
+
+  function getSmartData() {
+    try { return JSON.parse(localStorage.getItem(SMART_KEY) || '{}'); }
+    catch (e) { return {}; }
+  }
+
+  function saveSmartData(data) {
+    const raw = JSON.stringify(data);
+    localStorage.setItem(SMART_KEY, raw);
+    if (typeof saveToDeepStorage === 'function') saveToDeepStorage(SMART_KEY, raw);
+    if (typeof autoSaveToLinkedFolder === 'function') autoSaveToLinkedFolder();
+  }
+
+  function getQuestionId(qText) {
+    return (qText || '').trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 140);
+  }
+
+  function getAllAvailableQuestions() {
+    let pool = [];
+    if (typeof questions !== 'undefined' && Array.isArray(questions)) pool = pool.concat(questions);
+    if (typeof defaultQuestions !== 'undefined' && Array.isArray(defaultQuestions)) pool = pool.concat(defaultQuestions);
+    try {
+      const custom = JSON.parse(localStorage.getItem('uma_custom_questions') || '[]');
+      if (Array.isArray(custom)) pool = pool.concat(custom);
+    } catch (e) {}
+    const seen = new Set();
+    return pool.filter(q => {
+      if (!q || !q.pregunta) return false;
+      const id = getQuestionId(q.pregunta);
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    });
+  }
+
+  function recordSrsResult(qText, isCorrect) {
+    const id = getQuestionId(qText);
+    if (!id) return;
+    const data = getSmartData();
+    const entry = data[id] || { isTrap: false, note: '', level: 0, nextReview: 0 };
+    entry.level = isCorrect ? Math.min((entry.level || 0) + 1, SRS_INTERVALS.length - 1) : 0;
+    entry.nextReview = Date.now() + SRS_INTERVALS[entry.level] * 86400000;
+    data[id] = entry;
+    saveSmartData(data);
+    updateSmartCounters();
+  }
+
+  function getDueQuestions() {
+    const data = getSmartData(), now = Date.now();
+    return getAllAvailableQuestions().filter(q => {
+      const e = data[getQuestionId(q.pregunta)];
+      return e && e.nextReview && e.nextReview <= now;
+    });
+  }
+
+  function getTrapQuestions() {
+    const data = getSmartData();
+    return getAllAvailableQuestions().filter(q => {
+      const e = data[getQuestionId(q.pregunta)];
+      return e && e.isTrap;
+    });
+  }
+
+  function startSmartQuiz(list, title) {
+    if (!list || !list.length) return alert(`No tienes preguntas en "${title}" ahora mismo.`);
+    const shuffled = [...list].sort(() => Math.random() - 0.5);
+    if (typeof currentQuiz !== 'undefined') currentQuiz = shuffled;
+    if (typeof quizQuestions !== 'undefined') quizQuestions = shuffled;
+    if (typeof currentQuestionIndex !== 'undefined') currentQuestionIndex = 0;
+    if (typeof score !== 'undefined') score = 0;
+    if (typeof userAnswers !== 'undefined') userAnswers = new Array(shuffled.length).fill(null);
+
+    document.getElementById('setup-screen')?.classList.add('hidden');
+    document.getElementById('quiz-screen')?.classList.remove('hidden');
+    if (typeof showQuestion === 'function') showQuestion();
+    else if (typeof renderQuestion === 'function') renderQuestion();
+  }
+
+  function injectSetupBar() {
+    const setup = document.getElementById('setup-screen');
+    if (!setup || document.getElementById('uma-smart-bar')) return;
+    const bar = document.createElement('div');
+    bar.id = 'uma-smart-bar';
+    bar.className = 'uma-smart-bar';
+    bar.innerHTML = `
+      <button type="button" class="btn btn-smart-srs" id="btn-start-srs">🧠 Repaso de Hoy (<span id="srs-due-count">0</span>)</button>
+      <button type="button" class="btn btn-smart-trap" id="btn-start-traps">🚩 Preguntas Trampa (<span id="trap-total-count">0</span>)</button>
+    `;
+    setup.appendChild(bar);
+    document.getElementById('btn-start-srs').onclick = () => startSmartQuiz(getDueQuestions(), 'Repaso de Hoy');
+    document.getElementById('btn-start-traps').onclick = () => startSmartQuiz(getTrapQuestions(), 'Preguntas Trampa');
+    updateSmartCounters();
+  }
+
+  function updateSmartCounters() {
+    const d = document.getElementById('srs-due-count');
+    const t = document.getElementById('trap-total-count');
+    if (d) d.textContent = getDueQuestions().length;
+    if (t) t.textContent = getTrapQuestions().length;
+  }
+
+  function renderTrapPanel(container, qText) {
+    const id = getQuestionId(qText), data = getSmartData();
+    const entry = data[id] || { isTrap: false, note: '', level: 0 };
+    let panel = document.getElementById('uma-trap-panel');
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.id = 'uma-trap-panel';
+      panel.className = 'uma-trap-panel';
+      container.appendChild(panel);
+    }
+    const days = SRS_INTERVALS[entry.level || 0];
+    panel.innerHTML = `
+      <div class="uma-trap-header">
+        <button type="button" class="btn-toggle-trap ${entry.isTrap ? 'active' : ''}" id="uma-btn-trap">
+          ${entry.isTrap ? '🚩 Pregunta Trampa' : '🏳️ Marcar como Trampa'}
+        </button>
+        <span class="uma-srs-badge">📅 Repaso en ${days} día${days > 1 ? 's' : ''}</span>
+      </div>
+      <textarea id="uma-note-field" class="uma-note-input" placeholder="📝 Escribe tu truco o regla mnemotécnica...">${entry.note || ''}</textarea>
+    `;
+    document.getElementById('uma-btn-trap').onclick = function() {
+      const cur = getSmartData();
+      const it = cur[id] || { isTrap: false, note: '', level: 0, nextReview: Date.now() + 86400000 };
+      it.isTrap = !it.isTrap; cur[id] = it; saveSmartData(cur);
+      this.classList.toggle('active', it.isTrap);
+      this.textContent = it.isTrap ? '🚩 Pregunta Trampa' : '🏳️ Marcar como Trampa';
+      updateSmartCounters();
+    };
+    document.getElementById('uma-note-field').oninput = function() {
+      const cur = getSmartData();
+      const it = cur[id] || { isTrap: false, note: '', level: 0, nextReview: Date.now() + 86400000 };
+      it.note = this.value; cur[id] = it; saveSmartData(cur);
+    };
+  }
+
+  let lastSig = '';
+  const obs = new MutationObserver(() => {
+    injectSetupBar();
+    const qs = document.getElementById('quiz-screen');
+    if (!qs || qs.classList.contains('hidden')) return;
+    const exp = document.getElementById('explanation') || qs.querySelector('.explanation, #feedback');
+    const wrong = qs.querySelector('.incorrect, .wrong, .is-wrong');
+    const correct = qs.querySelector('.correct, .is-correct, [data-correct="true"]');
+    const answered = (exp && !exp.classList.contains('hidden') && exp.textContent.trim() !== '') || correct || wrong;
+
+    if (answered) {
+      const qEl = document.getElementById('question-text') || qs.querySelector('h2, h3, .question');
+      const qText = qEl ? qEl.textContent.trim() : '';
+      if (!qText) return;
+      const sig = qText + (wrong ? '_F' : '_O');
+      if (lastSig !== sig) { lastSig = sig; recordSrsResult(qText, !wrong); }
+      renderTrapPanel(exp ? exp.parentElement : qs, qText);
+    } else { lastSig = ''; }
+  });
+
+  window.addEventListener('DOMContentLoaded', () => {
+    injectSetupBar();
+    obs.observe(document.body, { childList: true, subtree: true, attributes: true });
+  });
+})();
+</script>
+
+
+
 
 </body>
 </html>
