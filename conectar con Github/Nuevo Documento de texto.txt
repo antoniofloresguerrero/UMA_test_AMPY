@@ -1,0 +1,29 @@
+Tu repositorio en GitHub usa la rama main, por lo que debes vincular esa URL exacta y empujar tus cambios directamente hacia main.
+Abre la terminal dentro de la carpeta donde tienes tu archivo modificado (por ejemplo, testUma.html o tus archivos .json) y ejecuta estos comandos en orden:
+
+1. Asegura la conexión con ese repositorio
+
+Ejecuta este comando para configurar la URL exacta de destino (si ya existía una conexión previa, la actualiza):
+bash
+git remote set-url origin https://github.com/antoniofloresguerrero/UMA_test_AMPY.git
+Usa el código con precaución.
+(Si te da error diciendo que origin no existe, usa git remote add origin https://github.com/antoniofloresguerrero/UMA_test_AMPY.git).
+
+2. Descarga los cambios previos para evitar bloqueos
+
+Como el repositorio ya tiene archivos y commits subidos, sincroniza tu carpeta antes de subir para que GitHub no te rechace la subida:
+bash
+git pull origin main --rebase
+Usa el código con precaución.
+
+3. Prepara, guarda y sube tu archivo
+
+Ejecuta estos tres pasos finales:
+bash
+git add .
+git commit -m "Actualizacion de archivos"
+git push -u origin main
+Usa el código con precaución.
+Nota: Si al hacer git push te aparece una ventana de inicio de sesión o te pide usuario y contraseña en la terminal, inicia sesión con la cuenta antoniofloresguerrero (si te pide contraseña por consola, recuerda pegar un Personal Access Token de GitHub, no tu contraseña normal).
+Si te aparece algún mensaje de error en rojo en alguno de esos pasos (por ejemplo, conflicto al hacer pull o error de permisos), pégalo aquí y lo resolvemos al momento.
+Las respuestas de la IA pueden contener errores. Más información
