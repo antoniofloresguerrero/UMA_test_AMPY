@@ -2357,16 +2357,51 @@ if (typeof updateGridStatus === 'function') updateGridStatus();
     if (playBtn) playBtn.textContent = '▶️ Reproducir';
   }
 
+   function getBestSpanishVoice() {
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices.length) return null;
+
+    // 1. Prioridad máxima: Voces neuronales de Edge (Natural) o Google Chrome
+    const priorityKeywords = ['Natural', 'Online', 'Google español', 'Elvira', 'Alvaro', 'Helena'];
+    for (const kw of priorityKeywords) {
+      const match = voices.find(v => v.lang.toLowerCase().includes('es') && v.name.includes(kw));
+      if (match) return match;
+    }
+
+    // 2. Respaldo: Cualquier voz en español de España (es-ES) o español general
+    return voices.find(v => v.lang === 'es-ES') || voices.find(v => v.lang.toLowerCase().startsWith('es')) || null;
+  }
+
   function speakText(text, rate, onEndCallback) {
     if (!('speechSynthesis' in window)) return alert('Tu navegador no soporta lectura de voz.');
     window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
+
+    // Limpiar símbolos técnicos o guiones para que no los lea de forma robótica
+    const cleanSpeech = text
+      .replace(/---+/g, '. ')
+      .replace(/[*#_`]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    const utter = new SpeechSynthesisUtterance(cleanSpeech);
     utter.lang = 'es-ES';
     utter.rate = rate;
+    utter.pitch = 1.02; // Tono ligeramente más cálido y natural
+
+    const bestVoice = getBestSpanishVoice();
+    if (bestVoice) utter.voice = bestVoice;
+
     utter.onend = () => { if (podPlaying && typeof onEndCallback === 'function') onEndCallback(); };
     utter.onerror = () => { if (podPlaying && typeof onEndCallback === 'function') onEndCallback(); };
     window.speechSynthesis.speak(utter);
   }
+
+  // Precargar lista de voces al abrir el navegador
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.getVoices();
+    window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+  }
+
   function playCurrentEpisode() {
     if (!podList.length) return;
     const q = podList[podIdx];
