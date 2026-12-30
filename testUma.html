@@ -1,11 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<<<<<<< HEAD
  <!-- prueba para git  prueba -->
-=======
- <!-- prueba para git-->
->>>>>>> b27e57834519c8b1749c07e13408ad0550f86339
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Simulador Test Oposición Administrativo de la UMA de Ampy</title>
@@ -2361,8 +2357,7 @@ if (typeof updateGridStatus === 'function') updateGridStatus();
     if (playBtn) playBtn.textContent = '▶️ Reproducir';
   }
 
-<<<<<<< HEAD
-   function getBestSpanishVoice() {
+    function getBestSpanishVoice() {
     const voices = window.speechSynthesis.getVoices();
     if (!voices.length) return null;
 
@@ -2396,19 +2391,10 @@ if (typeof updateGridStatus === 'function') updateGridStatus();
     const bestVoice = getBestSpanishVoice();
     if (bestVoice) utter.voice = bestVoice;
 
-=======
-  function speakText(text, rate, onEndCallback) {
-    if (!('speechSynthesis' in window)) return alert('Tu navegador no soporta lectura de voz.');
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = 'es-ES';
-    utter.rate = rate;
->>>>>>> b27e57834519c8b1749c07e13408ad0550f86339
     utter.onend = () => { if (podPlaying && typeof onEndCallback === 'function') onEndCallback(); };
     utter.onerror = () => { if (podPlaying && typeof onEndCallback === 'function') onEndCallback(); };
     window.speechSynthesis.speak(utter);
   }
-<<<<<<< HEAD
 
   // Precargar lista de voces al abrir el navegador
   if ('speechSynthesis' in window) {
@@ -2416,8 +2402,6 @@ if (typeof updateGridStatus === 'function') updateGridStatus();
     window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
   }
 
-=======
->>>>>>> b27e57834519c8b1749c07e13408ad0550f86339
   function playCurrentEpisode() {
     if (!podList.length) return;
     const q = podList[podIdx];
