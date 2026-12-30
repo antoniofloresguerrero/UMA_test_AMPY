@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
- 
+ <!-- prueba para git-->
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Simulador Test Oposición - Administrativo de la UMA de la Ampy</title>
+  <title>Simulador Test Oposición Administrativo de la UMA de Ampy</title>
   <style>
     :root {
       --uma-blue: #003b73; --uma-light: #0066cc; --bg: #f4f6f9; --card: #ffffff;
@@ -80,7 +80,7 @@
     <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
     <button class="btn btn-warning" onclick="toggleAiModal()">✨ Cargar Tema y Crear Test</button>
     <button class="btn" style="background:#10b981; color:white;" onclick="openStudyModal()">📖 Estudiar Tema</button>
-    <button class="btn btn-outline" style="color:white; border-color:rgba(255,255,255,0.4);" onclick="openStatsScreen()">📊 Estadísticas</button>
+    <button class="btn btn-outline" style="color:white; border-color:rgba(255,255,255,0.4);" onclick="openStatsScreen()">📊 Estadística</button>
     <button class="btn btn-outline" style="color:white; border-color:rgba(255,255,255,0.4);" onclick="toggleImportModal()">+ JSON</button>
   </div>
 </header>
@@ -2512,6 +2512,676 @@ if (typeof updateGridStatus === 'function') updateGridStatus();
   });
 })();
 </script>
+
+<!-- === FONDO VISUAL DE PÁGINA WEB (LIMPIO Y EQUILIBRADO) === -->
+<style>
+  body {
+    background-image: 
+      linear-gradient(135deg, rgba(15, 23, 42, 0.58) 0%, rgba(29, 78, 216, 0.42) 100%),
+      url('fondo-uma.jpg') !important;
+    background-size: cover !important;
+    background-position: center center !important;
+    background-attachment: fixed !important;
+    min-height: 100vh;
+  }
+
+  /* Dejar el contenedor exterior transparente para que el fondo respire alrededor */
+  #quiz-screen,
+  .container,
+  main {
+    background: transparent !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+
+  /* Tarjetas interiores en blanco cristalino elegante */
+  #setup-screen,
+  #results-screen,
+  .card,
+  .question-card,
+  .sidebar-card {
+    background: rgba(255, 255, 255, 0.94) !important;
+    backdrop-filter: blur(10px) !important;
+    -webkit-backdrop-filter: blur(10px) !important;
+    border: 1px solid rgba(255, 255, 255, 0.6) !important;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.25) !important;
+    border-radius: 16px !important;
+  }
+</style>
+<!-- === REDISEÑO VISUAL DEL ÁREA DE PREGUNTAS Y MAPA DEL EXAMEN === -->
+<style>
+  /* 1. Rejilla principal equilibrada (72% pregunta / 28% mapa lateral) */
+  #quiz-screen {
+    max-width: 1220px !important;
+    margin: 1.5rem auto !important;
+    padding: 0 1.25rem !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 2.5fr) minmax(270px, 1fr) !important;
+    gap: 1.5rem !important;
+    align-items: start !important;
+  }
+  #quiz-screen.hidden {
+    display: none !important;
+  }
+
+  /* 2. Tarjeta principal de pregunta más limpia y espaciada */
+  #quiz-screen > div:first-child,
+  .question-card {
+    padding: 2rem !important;
+    border-radius: 18px !important;
+  }
+
+  /* Enunciado más legible */
+  #q-text {
+    font-size: 1.15rem !important;
+    line-height: 1.6 !important;
+    color: #0f172a !important;
+    margin: 1.1rem 0 1.5rem 0 !important;
+    font-weight: 600 !important;
+  }
+
+  /* 3. Opciones A, B, C, D estilo botón moderno */
+  #options-container {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0.75rem !important;
+  }
+  #options-container button,
+  .option-btn {
+    padding: 0.95rem 1.15rem !important;
+    border-radius: 12px !important;
+    border: 1.5px solid #e2e8f0 !important;
+    background: #ffffff !important;
+    transition: all 0.18s ease !important;
+    font-size: 0.98rem !important;
+    line-height: 1.45 !important;
+  }
+  #options-container button:hover:not(:disabled),
+  .option-btn:hover:not(:disabled) {
+    border-color: #2563eb !important;
+    background: #eff6ff !important;
+    transform: translateX(4px);
+  }
+
+  /* 4. Barra inferior de navegación ordenada */
+  #quiz-screen .nav-buttons,
+  #quiz-screen > div:first-child > div:last-child {
+    margin-top: 1.75rem !important;
+    padding-top: 1.2rem !important;
+    border-top: 1px solid #e2e8f0 !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 0.6rem !important;
+  }
+
+  /* 5. Panel lateral derecho (Mapa del Examen) fijo al hacer scroll */
+  #quiz-screen > div:nth-child(2),
+  .sidebar-card {
+    position: sticky !important;
+    top: 1.25rem !important;
+    padding: 1.4rem !important;
+    border-radius: 18px !important;
+  }
+
+  /* Adaptación automática en móviles o pantallas estrechas */
+  @media (max-width: 860px) {
+    #quiz-screen {
+      grid-template-columns: 1fr !important;
+    }
+    #quiz-screen > div:nth-child(2),
+    .sidebar-card {
+      position: static !important;
+    }
+  }
+</style>
+<!-- === MENÚ HAMBURGUESA DESLIZANTE (CSS) === -->
+<style>
+  .uma-burger-btn {
+    position: fixed;
+    top: 0.85rem;
+    right: 1rem;
+    z-index: 10001;
+    background: #1e3a8a;
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 10px;
+    padding: 0.55rem 0.95rem;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.35);
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    transition: background 0.2s, transform 0.15s;
+  }
+  .uma-burger-btn:hover {
+    background: #1d4ed8;
+    transform: scale(1.03);
+  }
+  .uma-drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(3px);
+    z-index: 10002;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  .uma-drawer-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .uma-drawer-panel {
+    position: fixed;
+    top: 0;
+    right: -320px;
+    width: 295px;
+    max-width: 85vw;
+    height: 100vh;
+    background: #ffffff;
+    color: #0f172a;
+    z-index: 10003;
+    box-shadow: -10px 0 30px rgba(0, 0, 0, 0.25);
+    padding: 1.25rem;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    overflow-y: auto;
+    transition: right 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .uma-drawer-panel.open {
+    right: 0;
+  }
+  .uma-drawer-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: #1e3a8a;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 0.75rem;
+    margin-bottom: 0.35rem;
+  }
+  .uma-drawer-panel .btn,
+  .uma-drawer-panel button:not(.uma-drawer-close) {
+    width: 100% !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
+    padding: 0.65rem 0.9rem !important;
+    margin: 0 !important;
+    border-radius: 8px !important;
+    font-size: 0.92rem !important;
+  }
+  /* Ocultar la barra original de botones superiores para que no se dupliquen */
+  header nav,
+  header .header-actions,
+  header > div:last-child:not(:first-child),
+  #uma-smart-bar {
+    display: none !important;
+  }
+</style>
+<!-- === MENÚ HAMBURGUESA DESLIZANTE (JS) === -->
+<script>
+(function() {
+  function initHamburgerMenu() {
+    if (document.getElementById('uma-burger-btn')) return;
+
+    // 1. Botón hamburguesa fijo arriba a la derecha
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'uma-burger-btn';
+    btn.className = 'uma-burger-btn';
+    btn.innerHTML = '☰ Menú';
+
+    // 2. Fondo oscuro y cajón lateral
+    const backdrop = document.createElement('div');
+    backdrop.id = 'uma-drawer-backdrop';
+    backdrop.className = 'uma-drawer-backdrop';
+
+    const drawer = document.createElement('aside');
+    drawer.id = 'uma-drawer-panel';
+    drawer.className = 'uma-drawer-panel';
+    drawer.innerHTML = `
+      <div class="uma-drawer-title">
+        <span>🎓 Herramientas UMA</span>
+        <button type="button" class="uma-drawer-close" id="uma-drawer-close" style="background:none;border:none;font-size:1.2rem;cursor:pointer;color:#64748b;">✖</button>
+      </div>
+      <div id="uma-drawer-items" style="display:flex;flex-direction:column;gap:0.55rem;"></div>
+    `;
+
+    document.body.appendChild(btn);
+    document.body.appendChild(backdrop);
+    document.body.appendChild(drawer);
+
+    const openMenu = () => {
+      syncMenuButtons();
+      backdrop.classList.add('open');
+      drawer.classList.add('open');
+    };
+    const closeMenu = () => {
+      backdrop.classList.remove('open');
+      drawer.classList.remove('open');
+    };
+
+    btn.onclick = openMenu;
+    backdrop.onclick = closeMenu;
+    document.getElementById('uma-drawer-close').onclick = closeMenu;
+
+    // 3. Recoger botones de cabecera y barra inteligente dentro del menú
+    function syncMenuButtons() {
+      const container = document.getElementById('uma-drawer-items');
+      if (!container) return;
+
+      const headerBtns = document.querySelectorAll('header button, #uma-smart-bar button');
+      headerBtns.forEach(origBtn => {
+        if (origBtn.id === 'uma-burger-btn' || origBtn.dataset.inDrawer) return;
+        origBtn.dataset.inDrawer = 'true';
+
+        const clone = origBtn.cloneNode(true);
+        clone.id = origBtn.id ? origBtn.id + '-drawer' : '';
+        clone.onclick = () => {
+          closeMenu();
+          origBtn.click();
+        };
+        container.appendChild(clone);
+      });
+    }
+
+    setTimeout(syncMenuButtons, 500);
+  }
+
+  window.addEventListener('DOMContentLoaded', initHamburgerMenu);
+})();
+</script>
+
+<!-- === AJUSTE: MENÚ A LA IZQUIERDA Y TÍTULO CENTRADO === -->
+<style>
+  /* 1. Botón hamburguesa fijo arriba a la izquierda */
+  .uma-burger-btn {
+    left: 1rem !important;
+    right: auto !important;
+  }
+
+  /* 2. Panel lateral desplegable desde la izquierda */
+  .uma-drawer-panel {
+    left: -320px !important;
+    right: auto !important;
+    box-shadow: 10px 0 30px rgba(0, 0, 0, 0.25) !important;
+    transition: left 0.28s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  }
+  .uma-drawer-panel.open {
+    left: 0 !important;
+    right: auto !important;
+  }
+
+  /* 3. Centrar el título y subtítulo de la cabecera */
+  header {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    padding-left: 6.5rem !important;
+    padding-right: 6.5rem !important;
+  }
+  header > div:first-child {
+    width: 100% !important;
+    text-align: center !important;
+  }
+</style>
+
+<!-- === CORRECCIÓN DE COLOR DE TEXTO EN EL MENÚ HAMBURGUESA === -->
+<style>
+  #uma-drawer-items button {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    font-weight: 600 !important;
+  }
+  #uma-drawer-items button:hover {
+    background: #e2e8f0 !important;
+    border-color: #94a3b8 !important;
+  }
+  #uma-drawer-items button span {
+    display: inline !important;
+    color: inherit !important;
+  }
+</style>
+
+<!-- === MEJORA FINAL 1/3: COLORES RESPUESTAS, MAPA Y PAUSA (CSS) === -->
+<style>
+  /* 1. Devolver verde y rojo a las opciones correctas e incorrectas */
+  #options-container button.correct,
+  #options-container button.is-correct,
+  #options-container button[data-status="correct"],
+  .option-btn.correct {
+    background: #dcfce7 !important;
+    border-color: #16a34a !important;
+    color: #14532d !important;
+    font-weight: 700 !important;
+  }
+  #options-container button.incorrect,
+  #options-container button.wrong,
+  #options-container button.is-wrong,
+  #options-container button[data-status="incorrect"],
+  .option-btn.incorrect,
+  .option-btn.wrong {
+    background: #fee2e2 !important;
+    border-color: #dc2626 !important;
+    color: #7f1d1d !important;
+    font-weight: 700 !important;
+  }
+
+  /* 2. Botón Pausar / Reanudar reloj */
+  .uma-pause-btn {
+    padding: 0.3rem 0.65rem;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #0f172a;
+    font-weight: 600;
+    font-size: 0.82rem;
+    cursor: pointer;
+    margin-left: 0.5rem;
+  }
+  .uma-pause-btn.paused {
+    background: #fef08a;
+    border-color: #eab308;
+    color: #854d0e;
+  }
+
+  /* 3. Contadores y colores del Mapa del Examen */
+  .uma-map-counters {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.4rem;
+    margin-bottom: 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+  .uma-cnt-pill {
+    padding: 0.3rem 0.5rem;
+    border-radius: 6px;
+    text-align: center;
+    border: 1px solid #cbd5e1;
+  }
+  .uma-grid-unanswered { background: #ffffff !important; color: #334155 !important; border: 1px solid #cbd5e1 !important; }
+  .uma-grid-current    { background: #2563eb !important; color: #ffffff !important; border-color: #1d4ed8 !important; }
+  .uma-grid-correct    { background: #16a34a !important; color: #ffffff !important; border-color: #15803d !important; }
+  .uma-grid-wrong      { background: #dc2626 !important; color: #ffffff !important; border-color: #b91c1c !important; }
+</style>
+<!-- === MEJORA FINAL 2/3: MAPA EN VIVO Y PAUSA DE RELOJ (JS) === -->
+<script>
+(function() {
+  let isClockPaused = false;
+
+  // Interceptar setInterval para congelar el reloj cuando esté pausado
+  const origSetInterval = window.setInterval;
+  window.setInterval = function(fn, delay, ...args) {
+    const wrapped = function() {
+      if (isClockPaused && delay >= 900 && delay <= 1100) return;
+      return fn.apply(this, arguments);
+    };
+    return origSetInterval(wrapped, delay, ...args);
+  };
+
+  function setupPauseButton() {
+    const timerEl = document.getElementById('timer') || document.getElementById('quiz-timer') || document.querySelector('.timer');
+    if (!timerEl || document.getElementById('uma-btn-pause')) return;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'uma-btn-pause';
+    btn.className = 'uma-pause-btn';
+    btn.textContent = '⏸️ Pausar';
+
+    btn.onclick = function() {
+      isClockPaused = !isClockPaused;
+      this.classList.toggle('paused', isClockPaused);
+      this.textContent = isClockPaused ? '▶️ Continuar' : '⏸️ Pausar';
+      const opts = document.getElementById('options-container');
+      if (opts) {
+        opts.style.opacity = isClockPaused ? '0.25' : '1';
+        opts.style.pointerEvents = isClockPaused ? 'none' : 'auto';
+      }
+    };
+    timerEl.parentElement.appendChild(btn);
+  }
+
+  function updateMapAndCounters() {
+    if (typeof activeQuiz === 'undefined' || !Array.isArray(activeQuiz) || !activeQuiz.length) return;
+
+    const gridContainer = document.getElementById('question-grid') || document.getElementById('map-grid') || document.querySelector('.question-grid, .grid-container');
+    if (!gridContainer) return;
+
+    // Crear caja de contadores si no existe
+    let counterBox = document.getElementById('uma-map-counters');
+    if (!counterBox) {
+      counterBox = document.createElement('div');
+      counterBox.id = 'uma-map-counters';
+      counterBox.className = 'uma-map-counters';
+      gridContainer.parentElement.insertBefore(counterBox, gridContainer);
+    }
+
+    let okCount = 0, failCount = 0, blankCount = 0;
+    const buttons = gridContainer.querySelectorAll('button, div[data-idx], span');
+
+    activeQuiz.forEach((q, idx) => {
+      const ans = (typeof userAnswers !== 'undefined') ? userAnswers[idx] : null;
+      const correctIdx = (typeof q.correcta === 'number') ? q.correcta : q.answer;
+      const cell = buttons[idx];
+
+      let stateClass = 'uma-grid-unanswered';
+      if (ans !== null && ans !== undefined) {
+        if (ans === correctIdx) {
+          okCount++;
+          stateClass = 'uma-grid-correct';
+        } else {
+          failCount++;
+          stateClass = 'uma-grid-wrong';
+        }
+      } else {
+        blankCount++;
+      }
+
+      if (typeof currentIdx !== 'undefined' && idx === currentIdx) {
+        stateClass = 'uma-grid-current';
+      }
+
+      if (cell) {
+        cell.classList.remove('uma-grid-unanswered', 'uma-grid-current', 'uma-grid-correct', 'uma-grid-wrong');
+        cell.classList.add(stateClass);
+      }
+    });
+
+    counterBox.innerHTML = `
+      <div class="uma-cnt-pill" style="background:#dcfce7;color:#166534;">✅ Aciertos: ${okCount}</div>
+      <div class="uma-cnt-pill" style="background:#fee2e2;color:#991b1b;">❌ Fallos: ${failCount}</div>
+      <div class="uma-cnt-pill" style="background:#dbeafe;color:#1e40af;">🔵 Actual: ${(typeof currentIdx !== 'undefined' ? currentIdx + 1 : 1)}</div>
+      <div class="uma-cnt-pill" style="background:#ffffff;color:#334155;">⬜ Sin contestar: ${blankCount}</div>
+    `;
+  }
+
+  // Asegurar que al responder se pinte también el botón de opción elegido
+  document.addEventListener('click', (e) => {
+    const optBtn = e.target.closest('#options-container button');
+    if (optBtn && typeof activeQuiz !== 'undefined' && typeof currentIdx !== 'undefined') {
+      setTimeout(() => {
+        const q = activeQuiz[currentIdx];
+        if (!q) return;
+        const correctIdx = (typeof q.correcta === 'number') ? q.correcta : q.answer;
+        const allOpts = document.querySelectorAll('#options-container button');
+        allOpts.forEach((b, i) => {
+          if (i === correctIdx) b.classList.add('correct');
+          else if (b === optBtn && i !== correctIdx) b.classList.add('incorrect');
+        });
+        updateMapAndCounters();
+      }, 60);
+    }
+  });
+
+  window.addEventListener('DOMContentLoaded', () => {
+    setInterval(() => {
+      setupPauseButton();
+      updateMapAndCounters();
+    }, 400);
+  });
+})();
+</script>
+<!-- === MEJORA FINAL 3/3: 4 BLOQUES CON >=75% PREGUNTAS DIFERENTES (JS) === -->
+<script>
+(function() {
+  let generatedBlocks = [];
+  let lastConfigHash = '';
+
+  function getPoolForCurrentSelection() {
+    const setup = document.getElementById('setup-screen');
+    const topicSelect = document.getElementById('topic-select') || setup?.querySelector('select');
+    const selectedTopic = topicSelect ? topicSelect.value : 'all';
+
+    let fullPool = new Array();
+    if (typeof questions !== 'undefined' && Array.isArray(questions)) fullPool = fullPool.concat(questions);
+    if (typeof defaultQuestions !== 'undefined' && Array.isArray(defaultQuestions)) fullPool = fullPool.concat(defaultQuestions);
+    try {
+      const c = JSON.parse(localStorage.getItem('uma_custom_questions') || '[]');
+      if (Array.isArray(c)) fullPool = fullPool.concat(c);
+    } catch (err) {}
+
+    // Eliminar duplicados exactos por enunciado
+    const seen = new Set();
+    fullPool = fullPool.filter(q => {
+      if (!q || !q.pregunta) return false;
+      const key = q.pregunta.trim().toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+
+    if (selectedTopic && selectedTopic !== 'all' && selectedTopic !== 'todos' && !selectedTopic.toLowerCase().includes('todos')) {
+      const filtered = fullPool.filter(q => q.tema === selectedTopic);
+      if (filtered.length > 0) fullPool = filtered;
+    }
+    return { pool: fullPool, topic: selectedTopic };
+  }
+
+  function buildFourDistinctBlocks(pool, blockSize) {
+    const total = pool.length;
+    if (total === 0) return [];
+    const size = Math.min(blockSize, total);
+
+    // Mezclar el banco una vez para crear el orden base de esta sesión
+    const shuffled = pool.slice().sort(() => Math.random() - 0.5);
+    const blocks = [];
+
+    // Calcular paso óptimo para maximizar preguntas nuevas (>=75% distintas si el banco lo permite)
+    const idealStep = Math.max(Math.ceil(size * 0.75), Math.floor(total / 4));
+    const step = total >= size * 4 ? size : Math.min(size, idealStep);
+
+    for (let b = 0; b < 4; b++) {
+      const start = (b * step) % total;
+      let block = [];
+      for (let i = 0; i < size; i++) {
+        block.push(shuffled[(start + i) % total]);
+      }
+      // Barajar internamente cada bloque para que el orden de aparición sea natural
+      blocks.push(block.sort(() => Math.random() - 0.5));
+    }
+    return blocks;
+  }
+  function injectBlockSelector() {
+    const setup = document.getElementById('setup-screen');
+    if (!setup || document.getElementById('uma-block-wrapper')) return;
+
+    const countInput = document.getElementById('num-questions') || document.getElementById('question-count') || setup.querySelector('input[type="number"]');
+    if (!countInput) return;
+
+    // Buscar el contenedor de la fila superior (grid/flex) para insertar debajo en horizontal
+    const gridRow = countInput.parentElement.parentElement;
+
+    const wrap = document.createElement('div');
+    wrap.id = 'uma-block-wrapper';
+    wrap.style.cssText = 'margin: 0.9rem 0; padding: 0.55rem 0.9rem; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.6rem;';
+    wrap.innerHTML = `
+      <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+        <label for="uma-block-select" style="font-weight:700; font-size:0.88rem; color:#1e293b; margin:0;">📦 Modo 4 Bloques:</label>
+        <select id="uma-block-select" style="padding:0.32rem 0.55rem; border-radius:6px; border:1px solid #94a3b8; font-weight:600; font-size:0.86rem; width:auto;">
+          <option value="0">🎲 Test normal (aleatorio)</option>
+          <option value="1">Bloque 1 de 4</option>
+          <option value="2">Bloque 2 de 4</option>
+          <option value="3">Bloque 3 de 4</option>
+          <option value="4">Bloque 4 de 4</option>
+        </select>
+        <button type="button" id="uma-regen-blocks" title="Generar nuevos 4 bloques" style="padding:0.32rem 0.55rem; border-radius:6px; border:1px solid #94a3b8; background:#fff; cursor:pointer; font-size:0.85rem;">🔄</button>
+      </div>
+      <div id="uma-block-info" style="font-size:0.8rem; color:#475569; margin:0;">
+        ≥75% preguntas diferentes por bloque
+      </div>
+    `;
+
+    gridRow.insertAdjacentElement('afterend', wrap);
+
+    document.getElementById('uma-regen-blocks').onclick = () => {
+      lastConfigHash = '';
+      ensureBlocksReady(true);
+    };
+  }
+
+  
+
+  function ensureBlocksReady(forceRegen) {
+    const setup = document.getElementById('setup-screen');
+    const countInput = document.getElementById('num-questions') || document.getElementById('question-count') || setup?.querySelector('input[type="number"]');
+    const requestedSize = parseInt(countInput?.value || '30', 10) || 30;
+    const { pool, topic } = getPoolForCurrentSelection();
+    const currentHash = `${topic}_${requestedSize}_${pool.length}`;
+
+    if (forceRegen || currentHash !== lastConfigHash || generatedBlocks.length !== 4) {
+      generatedBlocks = buildFourDistinctBlocks(pool, requestedSize);
+      lastConfigHash = currentHash;
+
+      const infoEl = document.getElementById('uma-block-info');
+      if (infoEl && generatedBlocks.length === 4) {
+        const b1Set = new Set(generatedBlocks[0].map(q => q.pregunta));
+        const diffCount = generatedBlocks[1].filter(q => !b1Set.has(q.pregunta)).length;
+        const pct = Math.round((diffCount / generatedBlocks[0].length) * 100);
+        infoEl.innerHTML = `✅ <strong>4 bloques de ${generatedBlocks[0].length} preguntas listos</strong> (diferencia entre bloques: <strong>${pct}%</strong> nuevas).`;
+      }
+    }
+  }
+
+  document.addEventListener('click', (e) => {
+    const startBtn = e.target.closest('button');
+    if (!startBtn) return;
+    const txt = (startBtn.textContent || '').toLowerCase();
+    if (txt.includes('comenzar') || txt.includes('iniciar') || txt.includes('empezar')) {
+      const blockNum = parseInt(document.getElementById('uma-block-select')?.value || '0', 10);
+      if (blockNum >= 1 && blockNum <= 4) {
+        ensureBlocksReady(false);
+        const chosenBlock = generatedBlocks[blockNum - 1];
+        if (chosenBlock && chosenBlock.length > 0) {
+          setTimeout(() => {
+            activeQuiz = chosenBlock.slice();
+            currentIdx = 0;
+            userAnswers = new Array(activeQuiz.length).fill(null);
+            if (typeof renderQuestion === 'function') renderQuestion();
+          }, 80);
+        }
+      }
+    }
+  });
+
+  window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(injectBlockSelector, 300);
+  });
+})();
+</script>
+
 
 
 </body>
