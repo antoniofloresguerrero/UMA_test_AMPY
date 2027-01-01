@@ -1024,7 +1024,10 @@ async function autoSaveToLinkedFolder() {
     const customQuestions = JSON.parse(localStorage.getItem('uma_custom_questions') || '[]');
     if (customQuestions.length === 0) return;
 
-    const fileHandle = await autoSaveDirHandle.getFileHandle('banco-preguntas-uma.json', { create: true });
+    const uid = typeof getCurrentUmaUserId === 'function' ? getCurrentUmaUserId() : 'u1';
+    const fileHandle = await autoSaveDirHandle.getFileHandle(`banco-preguntas-uma-${uid}.json`, { create: true });
+
+
     const writable = await fileHandle.createWritable();
     await writable.write(JSON.stringify(customQuestions, null, 2));
     await writable.close();
@@ -1808,7 +1811,7 @@ function printStudySummary() {
     document.getElementById('uma-fc-tag').textContent = (meta.isTrap ? '🚩 ' : '') + (q.tema || 'Temario UMA');
 
     document.getElementById('uma-fc-front').innerHTML = `
-      <div class="uma-fc-label">❓ Pregunta (Pulsa para girar la tarjeta)</div>
+      <div class="uma-fc-label">❓ Pulsa para girar la tarjeta</div>
       <div style="font-size:1.12rem; font-weight:600; line-height:1.45;">${q.pregunta}</div>
     `;
 
@@ -3097,6 +3100,175 @@ if (typeof updateGridStatus === 'function') updateGridStatus();
   });
 })();
 </script>
+
+
+<!-- Cambios para 2 Usuarios-->
+
+<!-- === MÓDULO MULTIUSUARIO: 2 PERFILES INDEPENDIENTES === -->
+<style>
+  .uma-user-bar {
+    position: fixed;
+    top: 0.85rem;
+    right: 1rem;
+    z-index: 10001;
+    background: #1e3a8a;
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 10px;
+    padding: 0.35rem 0.65rem;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.35);
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.88rem;
+  }
+  .uma-user-bar select {
+    padding: 0.25rem 0.45rem;
+    border-radius: 6px;
+    border: none;
+    font-weight: 700;
+    color: #003b73;
+    background: #ffffff;
+    cursor: pointer;
+    font-size: 0.86rem;
+    width: auto !important;
+  }
+  .uma-user-edit-btn {
+    background: rgba(255, 255, 255, 0.18);
+    border: none;
+    color: #ffffff;
+    border-radius: 6px;
+    padding: 0.25rem 0.45rem;
+    cursor: pointer;
+    font-size: 0.82rem;
+    transition: background 0.2s;
+  }
+  .uma-user-edit-btn:hover {
+    background: rgba(255, 255, 255, 0.32);
+  }
+  @media (max-width: 600px) {
+    .uma-user-bar {
+      top: auto;
+      bottom: 0.85rem;
+      right: 0.85rem;
+    }
+  }
+</style>
+
+<script>
+(function() {
+  const ACTIVE_USER_KEY = 'uma_active_user_id';
+  const USER_NAMES_KEY = 'uma_user_names';
+
+  const USER_SCOPED_KEYS = [
+    'uma_custom_questions',
+    'uma_failed_questions',
+    'uma_completed_tests',
+    'uma_topic_stats',
+    'uma_exam_history',
+    'uma_smart_study_data'
+  ];
+
+  let currentUserId = window.localStorage.getItem(ACTIVE_USER_KEY) || 'u1';
+  if (currentUserId !== 'u1' && currentUserId !== 'u2') currentUserId = 'u1';
+
+  let userNames = { u1: 'Usuario 1', u2: 'Usuario 2' };
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(USER_NAMES_KEY) || '{}');
+    if (saved.u1) userNames.u1 = saved.u1;
+    if (saved.u2) userNames.u2 = saved.u2;
+  } catch (e) {}
+
+  const rawGetItem = Storage.prototype.getItem;
+  const rawSetItem = Storage.prototype.setItem;
+  const rawRemoveItem = Storage.prototype.removeItem;
+
+  // Migrar datos previos existentes al Usuario 1 para conservar todo lo que ya tenías
+  USER_SCOPED_KEYS.forEach(baseKey => {
+    const legacyVal = rawGetItem.call(window.localStorage, baseKey);
+    const u1Key = `${baseKey}__u1`;
+    if (legacyVal !== null && rawGetItem.call(window.localStorage, u1Key) === null) {
+      rawSetItem.call(window.localStorage, u1Key, legacyVal);
+    }
+  });
+
+  function resolveUserKey(key) {
+    return USER_SCOPED_KEYS.includes(key) ? `${key}__${currentUserId}` : key;
+  }
+
+  Storage.prototype.getItem = function(key) {
+    return rawGetItem.call(this, resolveUserKey(key));
+  };
+  Storage.prototype.setItem = function(key, value) {
+    return rawSetItem.call(this, resolveUserKey(key), value);
+  };
+  Storage.prototype.removeItem = function(key) {
+    return rawRemoveItem.call(this, resolveUserKey(key));
+  };
+
+  window.getCurrentUmaUserId = () => currentUserId;
+  window.getCurrentUmaUserName = () => userNames[currentUserId];
+
+  window.switchUmaUser = function(newId) {
+    if ((newId !== 'u1' && newId !== 'u2') || newId === currentUserId) return;
+    rawSetItem.call(window.localStorage, ACTIVE_USER_KEY, newId);
+    location.reload();
+  };
+
+  window.renameCurrentUmaUser = function() {
+    const currentName = window.getCurrentUmaUserName();
+    const newName = prompt('Escribe el nombre para este perfil:', currentName);
+    if (newName && newName.trim()) {
+      userNames[currentUserId] = newName.trim().slice(0, 22);
+      rawSetItem.call(window.localStorage, USER_NAMES_KEY, JSON.stringify(userNames));
+      renderUserSwitcher();
+    }
+  };
+
+  function renderUserSwitcher() {
+    let bar = document.getElementById('uma-user-bar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'uma-user-bar';
+      bar.className = 'uma-user-bar';
+      bar.innerHTML = `
+        <span>👤</span>
+        <select id="uma-user-select" title="Cambiar de usuario">
+          <option value="u1"></option>
+          <option value="u2"></option>
+        </select>
+        <button type="button" class="uma-user-edit-btn" id="uma-user-rename" title="Cambiar nombre de este perfil">✏️</button>
+      `;
+      document.body.appendChild(bar);
+      document.getElementById('uma-user-select').onchange = (e) => window.switchUmaUser(e.target.value);
+      document.getElementById('uma-user-rename').onclick = window.renameCurrentUmaUser;
+    }
+    const sel = document.getElementById('uma-user-select');
+    sel.options[0].textContent = userNames.u1;
+    sel.options[1].textContent = userNames.u2;
+    sel.value = currentUserId;
+  }
+
+  // Recargar estado inicial con el perfil seleccionado
+  if (typeof failedIndices !== 'undefined') {
+    failedIndices = JSON.parse(localStorage.getItem('uma_failed_questions') || '[]');
+  }
+  if (typeof completedTests !== 'undefined') {
+    completedTests = parseInt(localStorage.getItem('uma_completed_tests') || '0', 10);
+  }
+  if (typeof init === 'function') {
+    init();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', renderUserSwitcher);
+  } else {
+    renderUserSwitcher();
+  }
+})();
+</script>
+
+
 
 
 
