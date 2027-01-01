@@ -3106,6 +3106,27 @@ if (typeof updateGridStatus === 'function') updateGridStatus();
 
 <!-- === MÓDULO MULTIUSUARIO: 2 PERFILES INDEPENDIENTES === -->
 <style>
+.uma-avatar-wrap {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  overflow: hidden;
+  cursor: pointer;
+  border: 2px solid #fff;
+  background: #3b82f6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.uma-avatar-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+
+
   .uma-user-bar {
     position: fixed;
     top: 0.85rem;
@@ -3225,6 +3246,8 @@ if (typeof updateGridStatus === 'function') updateGridStatus();
     }
   };
 
+  
+
   function renderUserSwitcher() {
     let bar = document.getElementById('uma-user-bar');
     if (!bar) {
@@ -3232,7 +3255,11 @@ if (typeof updateGridStatus === 'function') updateGridStatus();
       bar.id = 'uma-user-bar';
       bar.className = 'uma-user-bar';
       bar.innerHTML = `
-        <span>👤</span>
+        <label class="uma-avatar-wrap" title="Cambiar foto de perfil">
+          <img id="uma-avatar-img" alt="Avatar" style="display:none;" />
+          <span id="uma-avatar-fallback">👤</span>
+          <input type="file" id="uma-avatar-file" accept="image/*" style="display:none;" />
+        </label>
         <select id="uma-user-select" title="Cambiar de usuario">
           <option value="u1"></option>
           <option value="u2"></option>
@@ -3243,11 +3270,52 @@ if (typeof updateGridStatus === 'function') updateGridStatus();
       document.getElementById('uma-user-select').onchange = (e) => window.switchUmaUser(e.target.value);
       document.getElementById('uma-user-rename').onclick = window.renameCurrentUmaUser;
     }
+
     const sel = document.getElementById('uma-user-select');
     sel.options[0].textContent = userNames.u1;
     sel.options[1].textContent = userNames.u2;
     sel.value = currentUserId;
+
+    const imgEl = document.getElementById('uma-avatar-img');
+    const fbEl = document.getElementById('uma-avatar-fallback');
+    const savedPhoto = rawGetItem.call(window.localStorage, `uma_avatar_${currentUserId}`);
+
+    if (imgEl && fbEl) {
+      if (savedPhoto) {
+        imgEl.src = savedPhoto;
+        imgEl.style.display = 'block';
+        fbEl.style.display = 'none';
+      } else {
+        imgEl.style.display = 'none';
+        fbEl.style.display = 'inline';
+      }
+    }
+
+    const fileInput = document.getElementById('uma-avatar-file');
+    if (fileInput) {
+      fileInput.onchange = function(ev) {
+        const f = ev.target.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          const img = new Image();
+          img.onload = function() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 96;
+            canvas.height = 96;
+            canvas.getContext('2d').drawImage(img, 0, 0, 96, 96);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+            rawSetItem.call(window.localStorage, `uma_avatar_${currentUserId}`, dataUrl);
+            renderUserSwitcher();
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(f);
+      };
+    }
   }
+
+
 
   // Recargar estado inicial con el perfil seleccionado
   if (typeof failedIndices !== 'undefined') {
@@ -3266,6 +3334,265 @@ if (typeof updateGridStatus === 'function') updateGridStatus();
     renderUserSwitcher();
   }
 })();
+
+  function renderUserSwitcher() {
+    let bar = document.getElementById('uma-user-bar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'uma-user-bar';
+      bar.className = 'uma-user-bar';
+      bar.innerHTML = `
+        <label class="uma-avatar-wrap" title="Cambiar foto de perfil">
+          <img id="uma-avatar-img" alt="Avatar" style="display:none;" />
+          <span id="uma-avatar-fallback">👤</span>
+          <input type="file" id="uma-avatar-file" accept="image/*" style="display:none;" />
+        </label>
+        <select id="uma-user-select" title="Cambiar de usuario">
+          <option value="u1"></option>
+          <option value="u2"></option>
+        </select>
+        <button type="button" class="uma-user-edit-btn" id="uma-user-rename" title="Cambiar nombre de este perfil">✏️</button>
+      `;
+      document.body.appendChild(bar);
+      document.getElementById('uma-user-select').onchange = (e) => window.switchUmaUser(e.target.value);
+      document.getElementById('uma-user-rename').onclick = window.renameCurrentUmaUser;
+    }
+
+    const sel = document.getElementById('uma-user-select');
+    sel.options[0].textContent = userNames.u1;
+    sel.options[1].textContent = userNames.u2;
+    sel.value = currentUserId;
+
+    const imgEl = document.getElementById('uma-avatar-img');
+    const fbEl = document.getElementById('uma-avatar-fallback');
+    const savedPhoto = rawGetItem.call(window.localStorage, `uma_avatar_${currentUserId}`);
+
+    if (imgEl && fbEl) {
+      if (savedPhoto) {
+        imgEl.src = savedPhoto;
+        imgEl.style.display = 'block';
+        fbEl.style.display = 'none';
+      } else {
+        imgEl.style.display = 'none';
+        fbEl.style.display = 'inline';
+      }
+    }
+
+    const fileInput = document.getElementById('uma-avatar-file');
+    if (fileInput) {
+      fileInput.onchange = function(ev) {
+        const f = ev.target.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          const img = new Image();
+          img.onload = function() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 96;
+            canvas.height = 96;
+            canvas.getContext('2d').drawImage(img, 0, 0, 96, 96);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+            rawSetItem.call(window.localStorage, `uma_avatar_${currentUserId}`, dataUrl);
+            renderUserSwitcher();
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(f);
+      };
+    }
+  }
+
+
+
+
+window.shuffleQuestionOptions = function(quizArray) {
+  return quizArray.map(q => {
+    if (!Array.isArray(q.opciones) || typeof q.correcta !== 'number') return q;
+    const mapped = q.opciones.map((text, idx) => ({ text, isRight: idx === q.correcta }));
+    for (let i = mapped.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [mapped[i], mapped[j]] = [mapped[j], mapped[i]];
+    }
+    return {
+      ...q,
+      opciones: mapped.map(m => m.text),
+      correcta: mapped.findIndex(m => m.isRight)
+    };
+  });
+}
+
+window.startOfficialUmaExam = function() {
+  if (typeof allQuestions === 'undefined' || allQuestions.length < 10) {
+    return alert('Necesitas al menos 10 preguntas en el banco para iniciar el simulacro.');
+  }
+  const pool = window.shuffleQuestionOptions([...allQuestions].sort(() => Math.random() - 0.5));
+  const total = Math.min(100, pool.length);
+  const selected = pool.slice(0, total).map((q, idx) => {
+    const reserveStart = Math.max(1, total - 5);
+    return idx >= reserveStart
+      ? { ...q, tema: `[RESERVA ${idx - reserveStart + 1}] ${q.tema}` }
+      : q;
+  });
+
+  activeQuiz = selected;
+  userAnswers = new Array(selected.length).fill(null);
+  flaggedQuestions = new Array(selected.length).fill(false);
+  questionTimes = new Array(selected.length).fill(0);
+  questionStartTime = Date.now();
+  currentIdx = 0;
+  quizMode = 'exam';
+  penaltyValue = 0;
+
+  document.getElementById('setup-screen')?.classList.add('hidden');
+  document.getElementById('exam-screen')?.classList.remove('hidden');
+  if (typeof setupTimer === 'function') setupTimer(90);
+  if (typeof buildGrid === 'function') buildGrid();
+  if (typeof renderQuestion === 'function') renderQuestion();
+};
+
+
+; (function() {
+ window.exportProfileBackup = function() {
+  const uid = window.getCurrentUmaUserId ? window.getCurrentUmaUserId() : 'u1';
+  const name = window.getCurrentUmaUserName ? window.getCurrentUmaUserName() : uid;
+  const payload = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    profileName: name,
+    avatar: Storage.prototype.getItem.call(window.localStorage, 'uma_avatar_' + uid) || '',
+    customQuestions: JSON.parse(localStorage.getItem('uma_custom_questions') || '[]'),
+    failedIndices: JSON.parse(localStorage.getItem('uma_failed_questions') || '[]'),
+    completedTests: localStorage.getItem('uma_completed_tests') || '0',
+    topicStats: JSON.parse(localStorage.getItem('uma_topic_stats') || '{}'),
+    examHistory: JSON.parse(localStorage.getItem('uma_exam_history') || '[]'),
+    smartStudy: JSON.parse(localStorage.getItem('uma_smart_study_data') || '{}')
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `Backup_UMA_${name.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+};
+
+window.shareTopicsToOtherUser = function() {
+  const uid = window.getCurrentUmaUserId ? window.getCurrentUmaUserId() : 'u1';
+  const targetId = uid === 'u1' ? 'u2' : 'u1';
+  const checked = Array.from(document.querySelectorAll('.topic-chk:checked')).map(c => c.value);
+  if (!checked.length) return alert('Marca primero los temas que quieres enviar al otro usuario.');
+
+  const myCustom = JSON.parse(localStorage.getItem('uma_custom_questions') || '[]');
+  const toSend = myCustom.filter(q => q && q.pregunta && checked.includes(q.tema));
+  if (!toSend.length) return alert('Los temas marcados ya vienen por defecto en ambos perfiles.');
+
+  const targetKey = 'uma_custom_questions__' + targetId;
+  const targetList = JSON.parse(Storage.prototype.getItem.call(window.localStorage, targetKey) || '[]');
+  const existingTexts = new Set(
+    targetList.map(q => String((q && q.pregunta) || '').trim().toLowerCase())
+  );
+  const fresh = toSend.filter(q => !existingTexts.has(String(q.pregunta || '').trim().toLowerCase()));
+
+  Storage.prototype.setItem.call(window.localStorage, targetKey, JSON.stringify([...targetList, ...fresh]));
+  alert(`✅ Se han enviado ${fresh.length} preguntas nuevas al otro perfil.`);
+};
+
+
+window.shuffleQuestionOptions = function(quizArray) {
+  return quizArray.map(q => {
+    if (!Array.isArray(q.opciones) || typeof q.correcta !== 'number') return q;
+    const mapped = q.opciones.map((text, idx) => ({ text, isRight: idx === q.correcta }));
+    for (let i = mapped.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [mapped[i], mapped[j]] = [mapped[j], mapped[i]];
+    }
+    return {
+      ...q,
+      opciones: mapped.map(m => m.text),
+      correcta: mapped.findIndex(m => m.isRight)
+    };
+  });
+};
+
+window.startOfficialUmaExam = function() {
+  if (typeof allQuestions === 'undefined' || allQuestions.length < 10) {
+    return alert('Necesitas al menos 10 preguntas en el banco para iniciar el simulacro.');
+  }
+  const pool = window.shuffleQuestionOptions([...allQuestions].sort(() => Math.random() - 0.5));
+  const total = Math.min(80, pool.length);
+  const selected = pool.slice(0, total).map((q, idx) => {
+    const reserveStart = Math.max(1, total - 5);
+    return idx >= reserveStart
+      ? { ...q, tema: `[RESERVA ${idx - reserveStart + 1}] ${q.tema}` }
+      : q;
+  });
+
+  activeQuiz = selected;
+  userAnswers = new Array(selected.length).fill(null);
+  flaggedQuestions = new Array(selected.length).fill(false);
+  questionTimes = new Array(selected.length).fill(0);
+  questionStartTime = Date.now();
+  currentIdx = 0;
+  quizMode = 'exam';
+  penaltyValue = 0.3333;
+
+  document.getElementById('setup-screen')?.classList.add('hidden');
+  document.getElementById('exam-screen')?.classList.remove('hidden');
+  if (typeof setupTimer === 'function') setupTimer(90);
+  if (typeof buildGrid === 'function') buildGrid();
+  if (typeof renderQuestion === 'function') renderQuestion();
+};
+})();
+
+;(function() {
+  function forceRenderExtraTools() {
+    const folderBtn = document.getElementById('btn-link-folder');
+    if (!folderBtn || document.getElementById('uma-extra-tools-row')) return;
+
+    const row = document.createElement('div');
+    row.id = 'uma-extra-tools-row';
+    row.style.cssText = 'display:flex; gap:0.75rem; flex-wrap:wrap; margin-top:1rem; padding-top:1rem; border-top:1px dashed #cbd5e1;';
+
+    const b1 = document.createElement('button');
+    b1.type = 'button';
+    b1.className = 'btn';
+    b1.style.cssText = 'background:#0f172a; color:#fff;';
+    b1.innerHTML = '🏛️ Simulacro Oficial (100 preg.)';
+    b1.onclick = () => window.startOfficialUmaExam && window.startOfficialUmaExam();
+
+    const b2 = document.createElement('button');
+    b2.type = 'button';
+    b2.className = 'btn btn-outline';
+    b2.style.cssText = 'border-color:#7c3aed; color:#7c3aed;';
+    b2.innerHTML = '📤 Pasar temas al otro perfil';
+    b2.onclick = () => window.shareTopicsToOtherUser && window.shareTopicsToOtherUser();
+
+    const b3 = document.createElement('button');
+    b3.type = 'button';
+    b3.className = 'btn btn-outline';
+    b3.style.cssText = 'border-color:#059669; color:#059669;';
+    b3.innerHTML = '💾 Guardar Copia Perfil';
+    b3.onclick = () => window.exportProfileBackup && window.exportProfileBackup();
+
+    const fIn = document.createElement('input');
+    fIn.type = 'file';
+    fIn.accept = '.json';
+    fIn.style.display = 'none';
+    fIn.onchange = (e) => window.importProfileBackup && window.importProfileBackup(e);
+
+    const b4 = document.createElement('button');
+    b4.type = 'button';
+    b4.className = 'btn btn-outline';
+    b4.innerHTML = '📂 Restaurar Copia';
+    b4.onclick = () => fIn.click();
+
+    row.append(b1, b2, b3, b4, fIn);
+    folderBtn.parentElement.insertAdjacentElement('afterend', row);
+  }
+
+  forceRenderExtraTools();
+  setTimeout(forceRenderExtraTools, 300);
+})();
+
+
 </script>
 
 
